@@ -142,7 +142,7 @@ const runIntegration = process.env.RUN_INTEGRATION_TESTS === "true" && Boolean(t
             expect(record).not.toBeNull();
             expect(record.tokenHash).toMatch(/^[a-f0-9]{64}$/);
 
-            const message = messageFor(unverifiedEmail, "Verify your email");
+            const message = messageFor(unverifiedEmail, "Verify your SecureAuth email");
             expect(message).not.toBeNull();
             expect(message.text).toContain("/verify-email?token=");
         });
@@ -156,7 +156,7 @@ const runIntegration = process.env.RUN_INTEGRATION_TESTS === "true" && Boolean(t
         });
 
         it("consumes the link, marks the account verified, and allows login", async () => {
-            const message = messageFor(unverifiedEmail, "Verify your email");
+            const message = messageFor(unverifiedEmail, "Verify your SecureAuth email");
             const token = tokenFromMessage(message, "/verify-email");
             expect(token).not.toBe("");
 
