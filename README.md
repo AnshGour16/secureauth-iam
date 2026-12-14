@@ -2,7 +2,7 @@
 
 A full-stack authentication and identity management project built with **Node.js, Express, MongoDB Atlas (Mongoose), JWT, bcrypt, and Nodemailer**. It includes a multi-page vanilla JavaScript frontend, role-based access control, an administrator console, hashed OTP-based password recovery, email verification, admin invitations, an append-only audit trail, user-facing device management, and Swagger/OpenAPI documentation.
 
-[![CI](https://github.com/AnshGour16/Authentication-System/actions/workflows/ci.yml/badge.svg)](https://github.com/AnshGour16/Authentication-System/actions/workflows/ci.yml)
+[![CI](https://github.com/AnshGour16/secureauth-iam/actions/workflows/ci.yml/badge.svg)](https://github.com/AnshGour16/secureauth-iam/actions/workflows/ci.yml)
 
 The live deployment is a **portfolio demo**. Demo accounts are intentionally public and read-only; do not treat the demo database as a place for real personal data.
 
@@ -165,8 +165,8 @@ Authentication-Project/
 ### 2. Install
 
 ```bash
-git clone https://github.com/AnshGour16/Authentication-System.git
-cd Authentication-System
+git clone https://github.com/AnshGour16/secureauth-iam.git
+cd secureauth-iam
 npm install
 cd backend
 npm install
