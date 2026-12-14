@@ -649,6 +649,7 @@ const forgotPassword = async (req, res) => {
                  <span style="display: inline-block; font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #1e1b4b; background: #e0e7ff; padding: 12px 24px; border-radius: 8px;">${otp}</span>
              </div>
              <p style="color: #64748b; font-size: 14px;">This code expires in <strong>10 minutes</strong> and can be used once.</p>
+             <p style="color: #64748b; font-size: 14px;">If you requested more than one code, use only the newest email. Older codes are invalid.</p>
              <p style="color: #64748b; font-size: 14px;">If you did not request a password reset, you can safely ignore this email. Your password will not change.</p>
              <p style="color: #64748b; font-size: 14px;">SecureAuth will never ask you to share this code.</p>`,
             { appUrl }
@@ -658,6 +659,7 @@ const forgotPassword = async (req, res) => {
             `Your SecureAuth password reset code is: ${otp}`,
             "",
             "Enter this code within 10 minutes to reset your password. The code can be used once.",
+            "If you requested more than one code, use only the newest email. Older codes are invalid.",
             "If you did not request a password reset, ignore this email; your password will not change."
         ];
         if (appUrl) {
