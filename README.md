@@ -370,7 +370,7 @@ A full machine-readable OpenAPI 3.0 specification is served at `/api/docs.json` 
 
 ## Known limitations
 
-All v1.1 roadmap items are implemented. Production SMTP delivery and zero-downtime JWT rotation were verified on 2026-12-09. What remains is operational rather than code:
+All v1.1 roadmap items are implemented. Production SMTP delivery was re-verified on 2026-12-14, and zero-downtime JWT rotation was verified on 2026-12-09. What remains is operational rather than code:
 
 - **Email deliverability depends on the configured SMTP provider.** Gmail SMTP (`smtp.gmail.com:465`) is the default; `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, and `EMAIL_FROM` switch to a transactional provider with a verified sender. If the App Password is revoked or replaced, mail fails until the Vercel environment variable is updated and the project is redeployed. Failed reset emails are recorded as `auth.password_reset_email_failed` audit events and logged with SMTP response codes; production responses remain generic to prevent account enumeration. No application can guarantee inbox placement, so check Spam, Promotions, and All Mail if a message is missing.
 - **JWT rotation is an operator task.** The code supports `JWT_SECRET_PREVIOUS`; rotating the Vercel environment variables requires account access. Keep the previous secret for 30 minutes, then remove it and redeploy.

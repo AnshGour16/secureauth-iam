@@ -33,7 +33,7 @@ const maskEmail = (value) => {
     const domain = address.slice(atIndex + 1);
     const visible =
         local.length <= 2
-            ? local.slice(0, 1)
+            ? `${local.slice(0, 1)}***`
             : `${local[0]}***${local[local.length - 1]}`;
 
     return `${visible}@${domain}`;

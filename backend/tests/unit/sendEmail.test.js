@@ -177,17 +177,17 @@ describe("Unit Test: sendEmail Utility", () => {
         process.env.EMAIL_PASS = "app-password";
 
         const { nodemailer, sendEmail } = loadMailer();
-        const permanent = Object.assign(new Error("Invalid recipient recipient@example.com"), {
+        const permanent = Object.assign(new Error("Invalid recipient a@example.com"), {
             code: "EENVELOPE",
             responseCode: 550,
-            response: "550 5.1.1 recipient@example.com user unknown"
+            response: "550 5.1.1 a@example.com user unknown"
         });
         const sendMail = jest.fn().mockRejectedValue(permanent);
         nodemailer.createTransport.mockReturnValue({ sendMail });
 
         await expect(
             sendEmail({
-                to: "recipient@example.com",
+                to: "a@example.com",
                 subject: "SecureAuth Password Reset Code",
                 text: "Your code is 123456"
             })
@@ -197,7 +197,8 @@ describe("Unit Test: sendEmail Utility", () => {
 
         const failureLog = consoleError.mock.calls.flat().join(" ");
         expect(failureLog).toContain("delivery failed");
-        expect(failureLog).not.toContain("recipient@example.com");
+        expect(failureLog).not.toContain("a@example.com");
+        expect(failureLog).toContain("a***@example.com");
     });
 
     it("treats a fully rejected envelope as a delivery failure", async () => {
