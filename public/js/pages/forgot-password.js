@@ -31,6 +31,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const timerWrapper = document.getElementById('resend-timer-wrapper');
     const timerSeconds = document.getElementById('resend-timer-seconds');
     const resendBtn = document.getElementById('btn-resend-otp');
+    const changeEmailBtn = document.getElementById('btn-change-email');
 
     function navigateToStep(step) {
         step1Panel.classList.add('d-none');
@@ -109,6 +110,31 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 1000);
     }
 
+    function startOver() {
+        clearInterval(state.timer);
+        state.email = '';
+        state.otp = '';
+
+        otpInputs.forEach((input) => {
+            input.value = '';
+        });
+
+        if (devBanner) devBanner.classList.add('d-none');
+        if (displayEmailTarget) displayEmailTarget.textContent = '';
+        if (timerWrapper) timerWrapper.classList.add('d-none');
+        if (resendBtn) resendBtn.classList.add('d-none');
+
+        navigateToStep(1);
+
+        const emailInput = document.getElementById('forgot-email');
+        if (emailInput) {
+            emailInput.focus();
+            emailInput.select();
+        }
+
+        window.ui.showToast('Enter the email address that should receive the code', 'info');
+    }
+
     // Step 1: Request OTP
     if (emailForm) {
         emailForm.addEventListener('submit', async (e) => {
@@ -134,6 +160,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
             state.email = email;
             if (displayEmailTarget) displayEmailTarget.textContent = email;
+            otpInputs.forEach((input) => {
+                input.value = '';
+            });
 
             if (result.data.devOtp && devBanner && devCodeDisplay) {
                 devBanner.classList.remove('d-none');
@@ -159,12 +188,20 @@ document.addEventListener('DOMContentLoaded', () => {
                     devBanner.classList.remove('d-none');
                     devCodeDisplay.textContent = result.data.devOtp;
                 }
+                otpInputs.forEach((input) => {
+                    input.value = '';
+                });
+                if (otpInputs.length) otpInputs[0].focus();
                 window.ui.showToast('New verification code dispatched', 'success');
                 startCooldownTimer();
             } else {
                 window.ui.showToast(result.data.message || 'Error resending code', 'error');
             }
         });
+    }
+
+    if (changeEmailBtn) {
+        changeEmailBtn.addEventListener('click', startOver);
     }
 
     // Step 2: Verify OTP

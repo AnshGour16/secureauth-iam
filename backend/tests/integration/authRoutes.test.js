@@ -230,6 +230,16 @@ const runIntegration = process.env.RUN_INTEGRATION_TESTS === "true" && Boolean(t
     });
 
     describe("4. Password recovery", () => {
+        it("rejects malformed email addresses before looking up an account", async () => {
+            const res = await request(app)
+                .post("/api/auth/forgot-password")
+                .send({ email: "not-an-email" });
+
+            expect(res.statusCode).toBe(400);
+            expect(res.body.success).toBe(false);
+            expect(res.body.message).toBe("Please provide a valid email address");
+        });
+
         it("returns the same generic response for unknown emails (no enumeration)", async () => {
             const res = await request(app)
                 .post("/api/auth/forgot-password")
@@ -331,6 +341,49 @@ const runIntegration = process.env.RUN_INTEGRATION_TESTS === "true" && Boolean(t
 
             expect(res.statusCode).toBe(401);
             expect(res.body.message).toBe("Session has been revoked. Please sign in again.");
+        });
+
+        it("keeps the response generic and audits a failed email delivery", async () => {
+            const originalNodeEnv = process.env.NODE_ENV;
+            process.env.NODE_ENV = "production";
+
+            try {
+                sendEmail.mockRejectedValueOnce(
+                    Object.assign(new Error("SMTP unavailable"), {
+                        code: "ECONNECTION",
+                        responseCode: 421,
+                        attempts: 3
+                    })
+                );
+
+                const res = await request(app)
+                    .post("/api/auth/forgot-password")
+                    .send({ email: testUser.email });
+
+                expect(res.statusCode).toBe(200);
+                expect(res.body.success).toBe(true);
+                expect(res.body.message).toContain("If an account exists");
+                expect(res.body.devOtp).toBeUndefined();
+            } finally {
+                process.env.NODE_ENV = originalNodeEnv;
+            }
+
+            const dbUser = await User.findOne({ email: testUser.email });
+            const failure = await AuditLog.findOne({
+                event: "auth.password_reset_email_failed",
+                actor: dbUser._id
+            }).sort({ createdAt: -1 });
+
+            expect(failure).not.toBeNull();
+            expect(failure.status).toBe("failure");
+            expect(failure.metadata).toEqual(
+                expect.objectContaining({
+                    channel: "email",
+                    failureCode: "ECONNECTION",
+                    responseCode: 421,
+                    attempts: 3
+                })
+            );
         });
     });
 

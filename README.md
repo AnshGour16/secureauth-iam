@@ -197,11 +197,16 @@ Optional settings:
 | `APP_URL` | Public origin used in verification and invitation email links; falls back to the request host |
 | `CORS_ORIGINS` | Comma-separated extra allowed origins; same-origin by default |
 | `DEMO_READ_ONLY` | `true` (default) blocks mutations for demo accounts |
+| `EMAIL_FROM_NAME` | Display name recipients see; defaults to `SecureAuth` |
+| `EMAIL_FROM` | Sender address; defaults to `EMAIL_USER`. Use a verified sender when switching providers |
+| `EMAIL_REPLY_TO` | Optional Reply-To address; defaults to the sender address |
+| `EMAIL_MAX_ATTEMPTS` / `EMAIL_RETRY_DELAY_MS` | Transient SMTP retry policy; defaults to 2 attempts with a 600 ms base delay |
 | `EMAIL_VERIFICATION_REQUIRED` | Enforce email verification at login. Defaults to `true` in production and `false` in development |
 | `JWT_EXPIRES_IN` | Access-token lifetime, default `15m` |
 | `JWT_SECRET_PREVIOUS` | Previous signing secret accepted during zero-downtime rotation |
 | `OTP_HASH_SECRET` | Pepper for HMAC-hashed reset codes; falls back to `JWT_SECRET` |
 | `REFRESH_TOKEN_DAYS` | Refresh-session lifetime in days, default `7` (max `30`) |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` | Override Gmail SMTP, for example to use Brevo, Resend, SendGrid, or Postmark |
 | `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | Override demo admin credentials |
 | `SEED_USER_EMAIL` / `SEED_USER_PASSWORD` | Override demo user credentials |
 
@@ -367,7 +372,7 @@ A full machine-readable OpenAPI 3.0 specification is served at `/api/docs.json` 
 
 All v1.1 roadmap items are implemented. Production SMTP delivery and zero-downtime JWT rotation were verified on 2026-12-09. What remains is operational rather than code:
 
-- **Email delivery depends on a Gmail App Password.** Production uses Gmail SMTP (`smtp.gmail.com:465`) with `EMAIL_USER` and `EMAIL_PASS`. If the App Password is revoked or replaced, verification, invitation, and reset emails fail until the Vercel environment variable is updated and the project is redeployed. Registration still returns success when delivery fails, so watch runtime logs during an outage.
+- **Email deliverability depends on the configured SMTP provider.** Gmail SMTP (`smtp.gmail.com:465`) is the default; `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, and `EMAIL_FROM` switch to a transactional provider with a verified sender. If the App Password is revoked or replaced, mail fails until the Vercel environment variable is updated and the project is redeployed. Failed reset emails are recorded as `auth.password_reset_email_failed` audit events and logged with SMTP response codes; production responses remain generic to prevent account enumeration. No application can guarantee inbox placement, so check Spam, Promotions, and All Mail if a message is missing.
 - **JWT rotation is an operator task.** The code supports `JWT_SECRET_PREVIOUS`; rotating the Vercel environment variables requires account access. Keep the previous secret for 30 minutes, then remove it and redeploy.
 - **Audit retention is manual.** The collection is append-only by design; pruning old events is an operator task (database-level), not an API feature.
 - **CSRF relies on `SameSite=Strict`.** This is sufficient for the current same-origin cookie scope. A dedicated CSRF token would be needed if cookie paths or allowed origins are widened.

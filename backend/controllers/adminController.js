@@ -482,7 +482,7 @@ const createInvitation = async (req, res) => {
                 html
             });
         } catch (emailError) {
-            console.error("Invitation Email Delivery Error:", emailError.message || emailError);
+            console.error("Invitation Email Delivery Error:", emailError.code || "unknown");
             // Do not leave an invitation the recipient never received.
             invitation.status = "revoked";
             await invitation.save();

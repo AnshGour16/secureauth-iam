@@ -980,6 +980,53 @@ body {
   color: #6ee7b7;
 }
 
+/* Recovery Help */
+.recovery-help {
+  margin: 0.25rem 0 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface-glass-subtle);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+.recovery-help strong {
+  color: var(--text-primary);
+}
+
+.recovery-help ol {
+  margin: 0.45rem 0 0;
+  padding-left: 1.1rem;
+}
+
+.recovery-help li + li {
+  margin-top: 0.25rem;
+}
+
+.link-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #818cf8;
+  font-family: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: color var(--transition-fast);
+}
+
+.link-button:hover {
+  color: #a5b4fc;
+  text-decoration: underline;
+}
+
+.link-button:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
 /* ==========================================================================
    Toasts (Glassy Floating Notifications)
    ========================================================================== */

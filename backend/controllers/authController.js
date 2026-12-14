@@ -12,7 +12,8 @@ const {
     isEmailVerificationRequired,
     issueEmailVerificationToken,
     consumeEmailVerificationToken,
-    buildEmailVerificationUrl
+    buildEmailVerificationUrl,
+    getAppUrl
 } = require("../utils/emailVerification");
 const { hashInvitationToken } = require("../utils/invitation");
 const { recordAuditEvent } = require("../utils/auditLog");
@@ -45,14 +46,24 @@ const serializeUser = (user) => ({
     lastLogin: user.lastLogin
 });
 
-const emailShell = (title, bodyHtml) => `
+const emailShell = (title, bodyHtml, { appUrl = "" } = {}) => {
+    const footerLink = appUrl
+        ? `<p style="text-align: center; font-size: 12px; color: #94a3b8; margin: 8px 0 0;">
+               <a href="${escapeHtml(appUrl)}" style="color: #4f46e5; text-decoration: none;">Open SecureAuth</a>
+           </p>`
+        : "";
+
+    return `
     <div style="font-family: Arial, sans-serif; max-width: 520px; margin: auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff;">
-        <h2 style="color: #4f46e5; text-align: center; margin: 0 0 20px;">${title}</h2>
+        <p style="text-align: center; margin: 0 0 18px; color: #4f46e5; font-size: 12px; font-weight: bold; letter-spacing: 2px; text-transform: uppercase;">SecureAuth</p>
+        <h2 style="color: #1e1b4b; text-align: center; margin: 0 0 20px;">${title}</h2>
         ${bodyHtml}
         <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
-        <p style="text-align: center; font-size: 12px; color: #94a3b8; margin: 0;">Authentication System</p>
+        <p style="text-align: center; font-size: 12px; color: #94a3b8; margin: 0;">SecureAuth &middot; Automated account security message</p>
+        ${footerLink}
     </div>
 `;
+};
 
 /**
  * Sends a verification link and returns the raw token so development
@@ -72,13 +83,14 @@ const sendVerificationEmail = async (req, user) => {
          </p>
          <p style="color: #64748b; font-size: 14px;">If the button does not work, copy this link into your browser:</p>
          <p style="word-break: break-all; font-size: 13px; color: #4f46e5;">${escapeHtml(verificationUrl)}</p>
-         <p style="color: #64748b; font-size: 14px;">If you did not create this account, you can ignore this email.</p>`
+         <p style="color: #64748b; font-size: 14px;">If you did not create this account, you can ignore this email.</p>`,
+        { appUrl: getAppUrl(req) }
     );
 
     await sendEmail({
         to: user.email,
-        subject: "Verify your email address",
-        text: `Verify your email address: ${verificationUrl}`,
+        subject: "Verify your SecureAuth email address",
+        text: `Verify your SecureAuth email address: ${verificationUrl}`,
         html
     });
 
@@ -197,7 +209,7 @@ const register = async (req, res) => {
             } catch (emailError) {
                 // The account exists and the user can request another link, so
                 // do not fail registration because SMTP is temporarily down.
-                console.error("Verification Email Delivery Error:", emailError.message || emailError);
+                console.error("Verification Email Delivery Error:", emailError.code || "unknown");
             }
         }
 
@@ -595,6 +607,14 @@ const forgotPassword = async (req, res) => {
         }
 
         const normalizedEmail = email.toLowerCase().trim();
+        const emailRegex = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
+        if (!emailRegex.test(normalizedEmail)) {
+            return res.status(400).json({
+                success: false,
+                message: "Please provide a valid email address"
+            });
+        }
+
         const user = await User.findOne({ email: normalizedEmail });
 
         // Always return the same response whether or not the account exists.
@@ -619,38 +639,80 @@ const forgotPassword = async (req, res) => {
         // Six-digit CSPRNG code. Only an HMAC digest is stored, in a dedicated
         // collection with a TTL index; the user document never holds a code.
         const otp = await issueOtp(user, req);
+        const appUrl = getAppUrl(req);
 
         const emailHtml = emailShell(
-            "Password Reset Request",
+            "Reset your SecureAuth password",
             `<p>Hello <strong>${escapeHtml(user.name)}</strong>,</p>
-             <p>You requested a one-time password (OTP) to reset your password. Use the code below to proceed:</p>
+             <p>We received a request to reset the password for your SecureAuth account. Enter this one-time code to continue:</p>
              <div style="text-align: center; margin: 30px 0;">
                  <span style="display: inline-block; font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #1e1b4b; background: #e0e7ff; padding: 12px 24px; border-radius: 8px;">${otp}</span>
              </div>
-             <p style="color: #64748b; font-size: 14px;">This OTP is valid for <strong>10 minutes</strong>. If you did not request this, please ignore this email.</p>`
+             <p style="color: #64748b; font-size: 14px;">This code expires in <strong>10 minutes</strong> and can be used once.</p>
+             <p style="color: #64748b; font-size: 14px;">If you did not request a password reset, you can safely ignore this email. Your password will not change.</p>
+             <p style="color: #64748b; font-size: 14px;">SecureAuth will never ask you to share this code.</p>`,
+            { appUrl }
         );
 
+        const emailTextLines = [
+            `Your SecureAuth password reset code is: ${otp}`,
+            "",
+            "Enter this code within 10 minutes to reset your password. The code can be used once.",
+            "If you did not request a password reset, ignore this email; your password will not change."
+        ];
+        if (appUrl) {
+            emailTextLines.push(`Open SecureAuth: ${appUrl}`);
+        }
+        const emailText = emailTextLines.join("\n");
+
         // Await email delivery so serverless lambda (Vercel) does not terminate prematurely
+        let delivery;
         try {
-            await sendEmail({
+            delivery = await sendEmail({
                 to: user.email,
-                subject: "Your Password Reset OTP Code",
-                text: `Your OTP for password reset is: ${otp}. It will expire in 10 minutes.`,
+                subject: "SecureAuth Password Reset Code",
+                text: emailText,
                 html: emailHtml
             });
         } catch (emailErr) {
-            console.error("OTP Email Delivery Error:", emailErr.message || emailErr);
-            // Fail closed in production: if mail is misconfigured, log it server
-            // side but keep the public response generic.
+            console.error("OTP Email Delivery Error:", emailErr.code || "unknown");
+            // Record delivery failures so a silent SMTP problem shows up in the
+            // admin audit trail instead of only in transient runtime logs.
+            await recordAuditEvent({
+                req,
+                event: "auth.password_reset_email_failed",
+                status: "failure",
+                actor: user,
+                metadata: {
+                    channel: "email",
+                    failureCode: emailErr.code || "unknown",
+                    responseCode: emailErr.responseCode || null,
+                    attempts: emailErr.attempts || null
+                }
+            });
+
+            // Production stays generic to avoid account enumeration. Other
+            // environments return a clear error so a broken SMTP setup is
+            // noticed immediately during development.
             if (process.env.NODE_ENV === "production") {
                 return res.status(200).json(genericResponse);
             }
+
+            return res.status(502).json({
+                success: false,
+                message: "Email delivery failed. Please try again in a moment."
+            });
         }
 
         await recordAuditEvent({
             req,
             event: "auth.password_reset_requested",
-            actor: user
+            actor: user,
+            metadata: {
+                channel: "email",
+                delivery: (delivery && delivery.mode) || "smtp",
+                attempts: (delivery && delivery.attempts) || 1
+            }
         });
 
         const response = {
@@ -926,7 +988,7 @@ const resendVerification = async (req, res) => {
                 devVerificationUrl = verificationUrl;
             }
         } catch (emailError) {
-            console.error("Verification Email Delivery Error:", emailError.message || emailError);
+            console.error("Verification Email Delivery Error:", emailError.code || "unknown");
             if (process.env.NODE_ENV === "production") {
                 return res.status(200).json(genericResponse);
             }
